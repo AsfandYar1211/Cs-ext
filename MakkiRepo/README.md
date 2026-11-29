@@ -7,6 +7,7 @@ CloudStream extensions for Turkish series with Urdu subtitles:
 | MakkiTV    | https://makkitv.com   |
 | GiveMe5    | https://giveme5.co    |
 | QudratPlay | https://qudratplay.com|
+| Telegram   | public t.me channels  |
 
 Add this repo URL in CloudStream (Settings > Extensions > Add repository):
 

@@ -1,4 +1,4 @@
-version = 2
+version = 3
 
 cloudstream {
     description = "Qudrat Play - Turkish series with Urdu subtitles (qudratplay.com)"

@@ -210,6 +210,8 @@ class QudratPlayProvider : MainAPI() {
 
         // ---- episode page: prefer the full series if the page links to its category
         val h1 = doc.selectFirst("h1")?.text()?.trim() ?: slugToTitle(clean)
+        // the top menu links to other series; ignore it so we never pick the wrong one
+        doc.select("header, nav, footer, [data-elementor-type=header], [data-elementor-type=footer]").remove()
         val catUrl = doc.select("a[href*='/category/']")
             .map { normalize(fixUrl(it.attr("href"))) }
             .firstOrNull { !it.contains("whatsapp") }

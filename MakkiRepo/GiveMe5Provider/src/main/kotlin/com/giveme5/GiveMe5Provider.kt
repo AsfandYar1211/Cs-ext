@@ -4,12 +4,16 @@ import com.lagradost.cloudstream3.*
 import com.lagradost.cloudstream3.utils.*
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * giveme5.co is a WordPress blog (Flatsome theme).
- *  - every series is a WordPress category:   /category/<slug>/   (paginated: /page/2/)
- *  - every episode is a post:                /YYYY/MM/DD/<slug>/
- *  - the episode page embeds several video parts (vidmoly, ok.ru, pixeldrain ...)
+ *  - every series (or season) is a WordPress category:  /category/<slug>/   (paginated: /page/2/)
+ *  - every episode is a post:                           /YYYY/MM/DD/<slug>/
+ *  - the episode page embeds the video (vidmoly, ok.ru, pixeldrain ...)
+ *
+ * Home page rows show SERIES cards (one card per category). Opening a card lists
+ * only the episodes of that category.
  */
 class GiveMe5Provider : MainAPI() {
     override var mainUrl = "https://giveme5.co"
@@ -18,48 +22,61 @@ class GiveMe5Provider : MainAPI() {
     override val hasMainPage = true
     override val supportedTypes = setOf(TvType.TvSeries)
 
-    // name to category slug (taken from https://giveme5.co/categories/)
-    private val categories = listOf(
-        "Sultan M Fateh S4" to "sultan-m-fateh-s4",
-        "Sultan M Fateh S2" to "sultan-m-fateh-s2",
-        "Sultan Mehmed Fateh" to "sultan-mehmed-fateh",
-        "Kurulus Orhan" to "kurulus-orhan",
-        "Kurulus" to "kurulus",
-        "Osman S6 (all)" to "ko-6",
-        "Osman S6" to "osman-s6",
-        "Osman S5" to "osman-s5",
-        "Osman S4" to "osman-s4",
-        "Osman S3" to "osman-s3",
-        "Osman S2" to "osman-s2",
-        "Osman S1" to "osman-s1",
-        "Ertugrul Season 1" to "de-1",
-        "Ertugrul Season 2" to "ertugrul-season-2",
-        "Ertugrul Season 3" to "ertugrul-season-3",
-        "Ertugrul Season 4" to "ertugrul-season-4",
-        "Ertugrul Season 5" to "ertugrul-season-5",
-        "Great Seljuk 1" to "great-seljuk-1",
-        "Great Seljuk 2" to "great-seljuk-2",
-        "Great Seljuk 3" to "great-seljuk-3",
-        "Salahuddin Ayubi" to "salahuddin-ayubi",
-        "Salahuddin Ayubi S2" to "salahuddin-ayubi-s2",
-        "Sultan AH 1" to "sultan-ah-1",
-        "Sultan AH 2" to "sultan-ah-2",
-        "Sultan AH 3" to "sultan-ah-3",
-        "Barbaroslar Season 1" to "barbaroslar-season-1",
-        "Barbaroslar Season 2" to "barbaroslar-season2",
-        "Mavera Season 1" to "mavera-season-1",
-        "Mehmetcik Season 1" to "mehmetcik-season-1",
-        "Mendirman Season 1" to "mendirman-season-1",
-        "Destan" to "destan",
-        "Emaan" to "emaan",
-        "Haci Bayram Veli" to "haci-bayram-veli",
-        "Films" to "films",
+    /** row title -> list of (card title, category slug) */
+    private val groups: List<Pair<String, List<Pair<String, String>>>> = listOf(
+        "Sultan Mehmed Fateh" to listOf(
+            "Sultan Mehmed Fateh - Season 4" to "sultan-m-fateh-s4",
+            "Sultan Mehmed Fateh - Season 2" to "sultan-m-fateh-s2",
+            "Sultan Mehmed Fateh - Season 1" to "sultan-mehmed-fateh",
+        ),
+        "Kurulus Osman" to listOf(
+            "Kurulus Osman - Season 6 (all episodes)" to "ko-6",
+            "Kurulus Osman - Season 6" to "osman-s6",
+            "Kurulus Osman - Season 5" to "osman-s5",
+            "Kurulus Osman - Season 4" to "osman-s4",
+            "Kurulus Osman - Season 3" to "osman-s3",
+            "Kurulus Osman - Season 2" to "osman-s2",
+            "Kurulus Osman - Season 1" to "osman-s1",
+        ),
+        "Dirilis Ertugrul" to listOf(
+            "Dirilis Ertugrul - Season 1" to "de-1",
+            "Dirilis Ertugrul - Season 2" to "ertugrul-season-2",
+            "Dirilis Ertugrul - Season 3" to "ertugrul-season-3",
+            "Dirilis Ertugrul - Season 4" to "ertugrul-season-4",
+            "Dirilis Ertugrul - Season 5" to "ertugrul-season-5",
+        ),
+        "Great Seljuk" to listOf(
+            "Great Seljuk - Season 1" to "great-seljuk-1",
+            "Great Seljuk - Season 2" to "great-seljuk-2",
+            "Great Seljuk - Season 3" to "great-seljuk-3",
+        ),
+        "Salahuddin Ayubi" to listOf(
+            "Salahuddin Ayubi - Season 1" to "salahuddin-ayubi",
+            "Salahuddin Ayubi - Season 2" to "salahuddin-ayubi-s2",
+        ),
+        "Sultan Abdul Hameed" to listOf(
+            "Sultan Abdul Hameed - Season 1" to "sultan-ah-1",
+            "Sultan Abdul Hameed - Season 2" to "sultan-ah-2",
+            "Sultan Abdul Hameed - Season 3" to "sultan-ah-3",
+        ),
+        "More Series" to listOf(
+            "Kurulus Orhan" to "kurulus-orhan",
+            "Kurulus" to "kurulus",
+            "Barbaroslar - Season 1" to "barbaroslar-season-1",
+            "Barbaroslar - Season 2" to "barbaroslar-season2",
+            "Mavera" to "mavera-season-1",
+            "Mehmetcik" to "mehmetcik-season-1",
+            "Mendirman" to "mendirman-season-1",
+            "Destan" to "destan",
+            "Emaan" to "emaan",
+            "Haci Bayram Veli" to "haci-bayram-veli",
+            "Films" to "films",
+        ),
     )
 
     override val mainPage = mainPageOf(
         *(listOf("latest" to "Latest Episodes") +
-                categories.map { "https://giveme5.co/category/${it.second}/" to it.first }
-                ).toTypedArray()
+                groups.map { "group:${it.first}" to it.first }).toTypedArray()
     )
 
     // ------------------------------------------------------------------ helpers
@@ -76,12 +93,18 @@ class GiveMe5Provider : MainAPI() {
     // site chrome / sidebars that contain unrelated "latest posts" links
     private val noiseSelector =
         "#header, .header-wrapper, #footer, .footer-wrapper, .absolute-footer, aside, .widget, " +
-                ".sidebar, .post-sidebar, #secondary, #comments, .comments-area, .related-posts, nav"
+                ".widget-area, .sidebar, .post-sidebar, #secondary, #comments, .comments-area, " +
+                ".related-posts, nav"
+
+    private val posterCache = ConcurrentHashMap<String, String>()
 
     private fun normalize(url: String): String {
         val u = url.substringBefore('#').substringBefore('?')
         return if (u.endsWith("/")) u else "$u/"
     }
+
+    private fun categoryUrl(slug: String) = "$mainUrl/category/$slug/"
+    private fun slugOf(url: String) = url.trimEnd('/').substringAfterLast('/')
 
     private fun slugToTitle(url: String): String =
         url.trimEnd('/').substringAfterLast('/')
@@ -112,8 +135,12 @@ class GiveMe5Provider : MainAPI() {
         return m.groupValues[1].toInt() * 10000 + m.groupValues[2].toInt() * 100 + m.groupValues[3].toInt()
     }
 
-    /** Finds every episode post link in the main content of a page. */
-    private fun parsePosts(doc: Document): List<Post> {
+    /**
+     * Finds the episode posts in the MAIN content of a page.
+     * @param categorySlug when given, posts that WordPress tags with a different category are dropped
+     *        (this is what stops one series showing another series' episodes).
+     */
+    private fun parsePosts(doc: Document, categorySlug: String? = null): List<Post> {
         doc.select(noiseSelector).remove()
         val articles = doc.select("article")
         val roots: List<Element> = if (articles.isNotEmpty()) articles else listOf(doc.body())
@@ -121,6 +148,10 @@ class GiveMe5Provider : MainAPI() {
 
         val map = LinkedHashMap<String, Post>()
         for (root in roots) {
+            if (categorySlug != null && !bodyIsRoot) {
+                val cats = root.classNames().filter { it.startsWith("category-") }
+                if (cats.isNotEmpty() && "category-$categorySlug" !in cats) continue
+            }
             for (a in root.select("a[href]")) {
                 val href = normalize(fixUrl(a.attr("href")))
                 if (!postUrlRegex.containsMatchIn(href)) continue
@@ -139,7 +170,7 @@ class GiveMe5Provider : MainAPI() {
         }
     }
 
-    private fun Post.toSearch(): SearchResponse =
+    private fun Post.toEpisodeCard(): SearchResponse =
         newTvSeriesSearchResponse(cleanTitle(title), url, TvType.TvSeries) {
             this.posterUrl = poster
         }
@@ -147,14 +178,30 @@ class GiveMe5Provider : MainAPI() {
     private fun categoryPageUrl(base: String, page: Int) =
         if (page <= 1) base else base.trimEnd('/') + "/page/$page/"
 
+    /** Poster of a series = thumbnail of its newest episode (cached). */
+    private suspend fun posterFor(catUrl: String): String? {
+        posterCache[catUrl]?.let { return it.ifBlank { null } }
+        val p = runCatching {
+            parsePosts(app.get(catUrl).document, slugOf(catUrl)).firstNotNullOfOrNull { it.poster }
+        }.getOrNull()
+        posterCache[catUrl] = p ?: ""
+        return p
+    }
+
+    private suspend fun seriesCard(title: String, slug: String): SearchResponse {
+        val url = categoryUrl(slug)
+        val poster = posterFor(url)
+        return newTvSeriesSearchResponse(title, url, TvType.TvSeries) { this.posterUrl = poster }
+    }
+
     /** Walks /page/1, /page/2 ... of a category until it runs out of posts. */
-    private suspend fun crawlCategory(categoryUrl: String, maxPages: Int = 40): List<Post> {
+    private suspend fun crawlCategory(catUrl: String, maxPages: Int = 40): List<Post> {
+        val slug = slugOf(catUrl)
         val seen = LinkedHashMap<String, Post>()
         for (page in 1..maxPages) {
-            val res = runCatching { app.get(categoryPageUrl(categoryUrl, page)) }.getOrNull() ?: break
+            val res = runCatching { app.get(categoryPageUrl(catUrl, page)) }.getOrNull() ?: break
             if (!res.isSuccessful) break
-            val posts = parsePosts(res.document)
-            val fresh = posts.filter { it.url !in seen }
+            val fresh = parsePosts(res.document, slug).filter { it.url !in seen }
             if (fresh.isEmpty()) break
             fresh.forEach { seen[it.url] = it }
         }
@@ -164,25 +211,39 @@ class GiveMe5Provider : MainAPI() {
     // ------------------------------------------------------------------ main page
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
+        val empty = newHomePageResponse(request.name, emptyList<SearchResponse>(), hasNext = false)
+        if (page > 1) return empty
+
         if (request.data == "latest") {
-            if (page > 1) return newHomePageResponse(request.name, emptyList<SearchResponse>(), hasNext = false)
-            val items = parsePosts(app.get(mainUrl).document).map { it.toSearch() }
+            val items = parsePosts(app.get(mainUrl).document).map { it.toEpisodeCard() }
             return newHomePageResponse(request.name, items, hasNext = false)
         }
 
-        val res = runCatching { app.get(categoryPageUrl(request.data, page)) }.getOrNull()
-        if (res == null || !res.isSuccessful) {
-            return newHomePageResponse(request.name, emptyList<SearchResponse>(), hasNext = false)
-        }
-        val items = parsePosts(res.document).map { it.toSearch() }
-        return newHomePageResponse(request.name, items, hasNext = items.isNotEmpty())
+        val group = groups.firstOrNull { "group:${it.first}" == request.data } ?: return empty
+        val items = group.second.amap { (title, slug) -> seriesCard(title, slug) }
+        return newHomePageResponse(request.name, items, hasNext = false)
     }
 
     // ------------------------------------------------------------------ search
 
     override suspend fun search(query: String): List<SearchResponse> {
+        val tokens = query.lowercase().split(" ").filter { it.isNotBlank() }
+        if (tokens.isEmpty()) return emptyList()
+
+        // 1) series whose name matches
+        val matching = groups.flatMap { it.second }.filter { (title, slug) ->
+            val hay = "$title $slug".lowercase()
+            tokens.all { it in hay }
+        }
+        val series = matching.amap { (title, slug) -> seriesCard(title, slug) }
+
+        // 2) individual episodes from the site search
         val q = java.net.URLEncoder.encode(query, "UTF-8")
-        return parsePosts(app.get("$mainUrl/?s=$q").document).map { it.toSearch() }
+        val episodes = runCatching {
+            parsePosts(app.get("$mainUrl/?s=$q").document).map { it.toEpisodeCard() }
+        }.getOrDefault(emptyList())
+
+        return series + episodes
     }
 
     // ------------------------------------------------------------------ details
@@ -200,29 +261,45 @@ class GiveMe5Provider : MainAPI() {
     override suspend fun load(url: String): LoadResponse? {
         val clean = normalize(url)
 
-        // 1) a category page  -> the whole series
+        // 1) a series (category) -> its episodes, nothing else
         if (clean.contains("/category/")) {
             val doc = app.get(clean).document
             val title = doc.selectFirst("h1")?.text()
                 ?.replace(Regex("""(?i)^category archives:\s*"""), "")?.trim()
+                ?: groups.flatMap { it.second }.firstOrNull { it.second == slugOf(clean) }?.first
                 ?: slugToTitle(clean)
             return buildSeries(clean, title, null, null)
         }
 
-        // 2) an episode page -> find its series (category) and load that
+        // 2) a single episode -> open the series (category) it belongs to
         val doc = app.get(clean).document
         val pageTitle = doc.selectFirst("h1")?.text()?.trim() ?: slugToTitle(clean)
         val poster = fixUrlNull(doc.selectFirst("meta[property=og:image]")?.attr("content"))
         val plot = doc.selectFirst("meta[property=og:description]")?.attr("content")
 
-        doc.select(noiseSelector).remove()
-        val catLink = doc.select("a[href*='/category/']")
-            .firstOrNull { !it.attr("href").contains("/category/blog") }
+        val article = doc.selectFirst("article")
+        var catLink: Element? = article?.select("a[href*='/category/']")
+            ?.firstOrNull { !it.attr("href").contains("/category/blog") }
+        if (catLink == null) {
+            doc.select(noiseSelector).remove()
+            catLink = doc.select("a[href*='/category/']")
+                .firstOrNull { !it.attr("href").contains("/category/blog") }
+        }
 
-        if (catLink != null) {
-            val catUrl = normalize(fixUrl(catLink.attr("href")))
-            val catName = catLink.text().trim().ifBlank { cleanTitle(pageTitle) }
-            return buildSeries(catUrl, catName, clean to Post(clean, pageTitle, poster), plot)
+        var catUrl: String? = catLink?.let { normalize(fixUrl(it.attr("href"))) }
+        var catName: String? = catLink?.text()?.trim()?.takeIf { it.isNotBlank() }
+        if (catUrl == null) {
+            // WordPress also puts "category-<slug>" on the post's CSS classes
+            val slug = article?.classNames()
+                ?.firstOrNull { it.startsWith("category-") && it != "category-blog" && it != "category-uncategorized" }
+                ?.removePrefix("category-")
+            if (slug != null) catUrl = categoryUrl(slug)
+        }
+
+        if (catUrl != null) {
+            val slug = slugOf(catUrl)
+            val known = groups.flatMap { it.second }.firstOrNull { it.second == slug }?.first
+            return buildSeries(catUrl, known ?: catName ?: slugToTitle(catUrl), clean to Post(clean, pageTitle, poster), plot)
         }
 
         // fallback: just this episode
@@ -234,13 +311,13 @@ class GiveMe5Provider : MainAPI() {
     }
 
     private suspend fun buildSeries(
-        categoryUrl: String,
+        catUrl: String,
         title: String,
         mustInclude: Pair<String, Post>?,
         plot: String?
     ): LoadResponse {
         val posts = LinkedHashMap<String, Post>()
-        crawlCategory(categoryUrl).forEach { posts[it.url] = it }
+        crawlCategory(catUrl).forEach { posts[it.url] = it }
         if (mustInclude != null && mustInclude.first !in posts) posts[mustInclude.first] = mustInclude.second
 
         val episodes = posts.values
@@ -248,7 +325,7 @@ class GiveMe5Provider : MainAPI() {
             .sortedWith(compareBy<Episode>({ it.episode ?: Int.MAX_VALUE }, { dateKey(it.data) }))
 
         val poster = posts.values.firstNotNullOfOrNull { it.poster }
-        return newTvSeriesLoadResponse(title, categoryUrl, TvType.TvSeries, episodes) {
+        return newTvSeriesLoadResponse(title, catUrl, TvType.TvSeries, episodes) {
             this.posterUrl = poster
             this.plot = plot
         }
