@@ -178,7 +178,7 @@ class MakkiTvProvider : MainAPI() {
             pageUrl = data,
             html = html,
             ownHosts = listOf("makkitv.com", "makkitv.studio"),
-            label = "Part",
+            label = "Link",
             subtitleCallback = subtitleCallback,
             callback = callback
         )

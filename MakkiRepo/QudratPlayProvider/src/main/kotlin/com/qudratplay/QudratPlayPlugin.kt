@@ -8,5 +8,8 @@ import com.lagradost.cloudstream3.plugins.Plugin
 class QudratPlayPlugin : Plugin() {
     override fun load(context: Context) {
         registerMainAPI(QudratPlayProvider())
+        registerExtractorAPI(VidmolyOrg())
+        registerExtractorAPI(VidmolyCom())
+        registerExtractorAPI(VidmolyTv())
     }
 }

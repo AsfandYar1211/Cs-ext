@@ -8,5 +8,8 @@ import com.lagradost.cloudstream3.plugins.Plugin
 class GiveMe5Plugin : Plugin() {
     override fun load(context: Context) {
         registerMainAPI(GiveMe5Provider())
+        registerExtractorAPI(VidmolyOrg())
+        registerExtractorAPI(VidmolyCom())
+        registerExtractorAPI(VidmolyTv())
     }
 }

@@ -267,7 +267,7 @@ class GiveMe5Provider : MainAPI() {
             pageUrl = data,
             html = html,
             ownHosts = listOf("giveme5.co", "higiveme5.wixsite.com"),
-            label = "Part",
+            label = "Link",
             subtitleCallback = subtitleCallback,
             callback = callback
         )

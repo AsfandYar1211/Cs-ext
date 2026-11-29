@@ -1,9 +1,11 @@
 package com.giveme5
 
 import com.lagradost.cloudstream3.SubtitleFile
+import com.lagradost.cloudstream3.app
 import com.lagradost.cloudstream3.utils.ExtractorLink
 import com.lagradost.cloudstream3.utils.ExtractorLinkType
 import com.lagradost.cloudstream3.utils.Qualities
+import com.lagradost.cloudstream3.utils.getAndUnpack
 import com.lagradost.cloudstream3.utils.loadExtractor
 import com.lagradost.cloudstream3.utils.newExtractorLink
 import kotlin.coroutines.cancellation.CancellationException
@@ -83,6 +85,38 @@ object LinkScraper {
         }
     }
 
+
+    private val mediaRegex = Regex(
+        """https?://[^\s"'<>\\]+?\.(?:m3u8|mp4)(?:\?[^\s"'<>\\]*)?""",
+        RegexOption.IGNORE_CASE
+    )
+
+    private val playerHint = Regex("""(?i)(embed|/e/|/v/|/d/|/w/|player|iframe|\.html?$)""")
+
+    /**
+     * Last resort for hosts CloudStream has no extractor for:
+     * open the embed page, unpack packed javascript, and look for direct .m3u8 / .mp4 URLs.
+     */
+    private suspend fun fallback(url: String, pageUrl: String, label: String): List<ExtractorLink> {
+        val body = app.get(url, referer = pageUrl).text
+        val unpacked = if (body.contains("eval(function(p,a,c,k,e,d)")) {
+            runCatching { getAndUnpack(body) }.getOrNull()
+        } else null
+        val text = ((unpacked ?: "") + "\n" + body).replace("\\/", "/")
+
+        val found = mediaRegex.findAll(text).map { it.value }.distinct().toList()
+        val out = ArrayList<ExtractorLink>()
+        for (u in found) {
+            out.add(
+                newExtractorLink(label, label, u, directType(u) ?: ExtractorLinkType.VIDEO) {
+                    this.referer = url
+                    this.quality = Qualities.Unknown.value
+                }
+            )
+        }
+        return out
+    }
+
     /**
      * @param label used to number multiple sources, e.g. "Part 1 - Vidmoly", "Part 2 - Ok.ru"
      */
@@ -109,6 +143,9 @@ object LinkScraper {
                     )
                 } else {
                     loadExtractor(candidate, pageUrl, subtitleCallback) { got.add(it) }
+                    if (got.isEmpty() && playerHint.containsMatchIn(candidate)) {
+                        got.addAll(fallback(candidate, pageUrl, label))
+                    }
                 }
             } catch (e: CancellationException) {
                 throw e
