@@ -1,0 +1,122 @@
+[
+    {
+        "url": "https://raw.githubusercontent.com/AsfandYar1211/Cs-ext/builds/GiveMe5Provider.cs3",
+        "status": 1,
+        "version": 6,
+        "name": "GiveMe5Provider",
+        "internalName": "GiveMe5Provider",
+        "authors": [
+            "YourName"
+        ],
+        "description": "GiveMe5 - Turkish historical series with Urdu subtitles (giveme5.co)",
+        "fileSize": 45212,
+        "repositoryUrl": "https://github.com/AsfandYar1211/Cs-ext",
+        "language": "ur",
+        "tvTypes": [
+            "TvSeries"
+        ],
+        "iconUrl": "https://giveme5.co/wp-content/uploads/2025/02/cropped-Favcon-copy-270x270.jpg",
+        "apiVersion": 1,
+        "fileHash": "sha256-0ac1f2e4bde0375534f351ed33657cf68d098b39d01b78f6b7dc3589c34cc4ba"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/AsfandYar1211/Cs-ext/builds/HistoricalPointProvider.cs3",
+        "status": 1,
+        "version": 3,
+        "name": "HistoricalPointProvider",
+        "internalName": "HistoricalPointProvider",
+        "authors": [
+            "YourName"
+        ],
+        "description": "Historical Point - Turkish historical series with Urdu subtitles (historicalpoint.com)",
+        "fileSize": 44334,
+        "repositoryUrl": "https://github.com/AsfandYar1211/Cs-ext",
+        "language": "ur",
+        "tvTypes": [
+            "TvSeries"
+        ],
+        "iconUrl": "https://historicalpoint.com/wp-content/uploads/2023/11/cropped-20230821_000145-e1699045434421-270x270.png",
+        "apiVersion": 1,
+        "fileHash": "sha256-2f2598c95bdf58462888d83ee090b5d1121599daad52b6764c26896c02dd3acd"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/AsfandYar1211/Cs-ext/builds/KayiFamilyProvider.cs3",
+        "status": 1,
+        "version": 2,
+        "name": "KayiFamilyProvider",
+        "internalName": "KayiFamilyProvider",
+        "authors": [
+            "YourName"
+        ],
+        "description": "Kayi Family - Turkish historical series with English subtitles (kayifamily.com)",
+        "fileSize": 45835,
+        "repositoryUrl": "https://github.com/AsfandYar1211/Cs-ext",
+        "language": "en",
+        "tvTypes": [
+            "TvSeries"
+        ],
+        "iconUrl": "https://i0.wp.com/kayifamily.com/wp-content/uploads/2023/03/KayiFamily-Desen-Sade.png?fit=270%2C270&ssl=1",
+        "apiVersion": 1,
+        "fileHash": "sha256-cc72a41b16009414dc876422a043e8faa8696f159fa64f767dd8b76aace7240f"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/AsfandYar1211/Cs-ext/builds/MakkiTvProvider.cs3",
+        "status": 1,
+        "version": 6,
+        "name": "MakkiTvProvider",
+        "internalName": "MakkiTvProvider",
+        "authors": [
+            "YourName"
+        ],
+        "description": "Turkish dramas with Urdu subtitles from makkitv.com",
+        "fileSize": 47736,
+        "repositoryUrl": "https://github.com/AsfandYar1211/Cs-ext",
+        "language": "ur",
+        "tvTypes": [
+            "TvSeries"
+        ],
+        "iconUrl": "https://makkitv.com/wp-content/uploads/2023/10/cropped-Google-Play-app-Profile-Icon-270x270.png",
+        "apiVersion": 1,
+        "fileHash": "sha256-5fff308e88f2360b6d85ff8d5d53fe5cceb0365b29880773220e12c6b2417129"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/AsfandYar1211/Cs-ext/builds/QudratPlayProvider.cs3",
+        "status": 1,
+        "version": 6,
+        "name": "QudratPlayProvider",
+        "internalName": "QudratPlayProvider",
+        "authors": [
+            "YourName"
+        ],
+        "description": "Qudrat Play - Turkish series with Urdu subtitles (qudratplay.com)",
+        "fileSize": 38039,
+        "repositoryUrl": "https://github.com/AsfandYar1211/Cs-ext",
+        "language": "ur",
+        "tvTypes": [
+            "TvSeries"
+        ],
+        "iconUrl": "https://qudratplay.com/wp-content/uploads/2026/08/cropped-cropped-20260605_203808-1-e1787191586142.png",
+        "apiVersion": 1,
+        "fileHash": "sha256-71567cf094ee98e52a11b45909a3455dd5d6b0a1957cc6fbbc8bdcc3d1cc211e"
+    },
+    {
+        "url": "https://raw.githubusercontent.com/AsfandYar1211/Cs-ext/builds/TelegramProvider.cs3",
+        "status": 1,
+        "version": 1,
+        "name": "TelegramProvider",
+        "internalName": "TelegramProvider",
+        "authors": [
+            "YourName"
+        ],
+        "description": "Stream videos from public Telegram channels (t.me/s/<channel>). Search '@channelname' to browse any public channel.",
+        "fileSize": 34930,
+        "repositoryUrl": "https://github.com/AsfandYar1211/Cs-ext",
+        "language": "en",
+        "tvTypes": [
+            "Movie"
+        ],
+        "iconUrl": "https://telegram.org/img/t_logo.png",
+        "apiVersion": 1,
+        "fileHash": "sha256-6eeb186edb3796abb3be3ad4fbedc92786739ca41a81a30e611f5cebfc5a42ef"
+    }
+]

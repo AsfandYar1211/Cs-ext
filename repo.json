@@ -1,0 +1,8 @@
+{
+  "name": "Urdu Subs repo",
+  "description": "MakkiTV, GiveMe5 and QudratPlay - Turkish series with Urdu subtitles",
+  "manifestVersion": 1,
+  "pluginLists": [
+    "https://raw.githubusercontent.com/AsfandYar1211/Cs-ext/builds/plugins.json"
+  ]
+}
