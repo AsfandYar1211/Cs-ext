@@ -3,6 +3,8 @@ package com.telegramstream
 import com.lagradost.cloudstream3.*
 import com.lagradost.cloudstream3.utils.*
 import org.jsoup.nodes.Document
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -11,6 +13,9 @@ import java.util.concurrent.ConcurrentHashMap
  *   https://t.me/s/<channel>?before=<id>     older posts
  *   https://t.me/s/<channel>?q=<text>        search inside a channel
  *   https://t.me/<channel>/<id>?embed=1      a single post (contains the <video src="...">)
+ *
+ * Settings (gear icon in CloudStream's extension list) control the channel list, the endpoint /
+ * mirror / web-proxy used instead of t.me, and an HTTP/SOCKS5 proxy for pages, posters and video.
  *
  * Limits (these come from Telegram, not from this code):
  *  - only PUBLIC channels work (no private channels / groups, no invite links)
@@ -24,18 +29,15 @@ class TelegramProvider : MainAPI() {
     override val hasMainPage = true
     override val supportedTypes = setOf(TvType.Movie)
 
-    /**
-     * >>> EDIT THIS LIST <<<
-     * Public channel usernames (without the @). Each one becomes a row on the home page,
-     * and plain-text search looks inside all of them.
-     * Example: listOf("mychannel", "anotherchannel")
-     */
-    private val channels: List<String> = listOf(
-    )
+    /** Channel usernames come from the plugin's Settings screen. */
+    private val channels: List<String> get() = TelegramSettings.channelList
 
-    override val mainPage =
-        if (channels.isEmpty()) mainPageOf("none" to "Telegram: search @channelname to browse a channel")
-        else mainPageOf(*channels.map { it to "@$it" }.toTypedArray())
+    override val mainPage: List<MainPageData>
+        get() {
+            val list = channels
+            return if (list.isEmpty()) mainPageOf("none" to "Telegram: add channels in extension settings or search @channelname")
+            else mainPageOf(*list.map { it to "@$it" }.toTypedArray())
+        }
 
     // ------------------------------------------------------------------ model / parsing
 
@@ -95,12 +97,16 @@ class TelegramProvider : MainAPI() {
         val params = ArrayList<String>()
         if (before != null) params.add("before=$before")
         if (!query.isNullOrBlank()) params.add("q=${enc(query)}")
-        val url = "$mainUrl/s/$channel" + if (params.isEmpty()) "" else "?" + params.joinToString("&")
-        return parseMessages(app.get(url).document)
+        val path = "/s/$channel" + if (params.isEmpty()) "" else "?" + params.joinToString("&")
+        return parseMessages(fetchDoc(path))
     }
 
+    /** All page loads go through TelegramNet (proxy / mirrors / web-proxy aware). */
+    private suspend fun fetchDoc(path: String): Document =
+        withContext(Dispatchers.IO) { TelegramNet.getDocument(path) }
+
     private fun Post.toSearch(): SearchResponse =
-        newMovieSearchResponse(title, url, TvType.Movie) { this.posterUrl = poster }
+        newMovieSearchResponse(title, url, TvType.Movie) { this.posterUrl = TelegramNet.wrapMediaOrNull(poster) }
 
     // ------------------------------------------------------------------ main page
 
@@ -114,7 +120,8 @@ class TelegramProvider : MainAPI() {
         val channel = request.data
         val before: Int? = if (page <= 1) null else (cursors["$channel#${page - 1}"] ?: return empty)
 
-        val result = runCatching { fetchChannel(channel, before) }.getOrNull() ?: return empty
+        // no runCatching here: if the proxy/endpoint is wrong, CloudStream shows the error instead of an empty row
+        val result = fetchChannel(channel, before)
         result.minId?.let { cursors["$channel#$page"] = it }
 
         val items = result.posts.reversed().map { it.toSearch() }   // newest first
@@ -151,7 +158,7 @@ class TelegramProvider : MainAPI() {
     private suspend fun findPost(channel: String, id: Int): Post? {
         // 1) the single-post embed page
         val embed = runCatching {
-            parseMessages(app.get("$mainUrl/$channel/$id?embed=1&mode=tme").document).posts
+            parseMessages(fetchDoc("/$channel/$id?embed=1&mode=tme")).posts
                 .firstOrNull { it.id == id }
         }.getOrNull()
         if (embed != null && embed.videoSrc != null) return embed
@@ -175,7 +182,7 @@ class TelegramProvider : MainAPI() {
         val title = post?.title ?: "Video $id"
         val link = "https://t.me/$channel/$id"
         return newMovieLoadResponse(title, link, TvType.Movie, link) {
-            this.posterUrl = post?.poster
+            this.posterUrl = TelegramNet.wrapMediaOrNull(post?.poster)
             this.plot = "From Telegram channel @$channel"
         }
     }
@@ -189,8 +196,11 @@ class TelegramProvider : MainAPI() {
         val (channel, id) = parseTarget(data) ?: return false
         val src = findPost(channel, id)?.videoSrc ?: return false
 
+        // Applies web-proxy template and/or the local forwarder so playback also works where Telegram CDN is blocked
+        val finalUrl = TelegramNet.wrapMedia(src, isCasting)
+
         callback(
-            newExtractorLink(name, "Telegram @$channel", src, ExtractorLinkType.VIDEO) {
+            newExtractorLink(name, "Telegram @$channel", finalUrl, ExtractorLinkType.VIDEO) {
                 this.referer = "https://t.me/"
                 this.quality = Qualities.Unknown.value
             }
