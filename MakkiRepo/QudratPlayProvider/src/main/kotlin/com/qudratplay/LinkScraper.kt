@@ -36,7 +36,7 @@ object LinkScraper {
         "wikipedia.org", "w.org", "wordpress.org", "wp.com", "gravatar.com", "schema.org",
         "w3.org", "jsdelivr.net", "cdnjs.cloudflare.com", "unpkg.com", "fontawesome.com",
         "elementor.com", "generatepress.com", "flatsome.com", "apple.com", "paypal.com",
-        "cloudflare.com", "monetag.com", "adsterra.com"
+        "cloudflare.com", "monetag.com", "adsterra.com", "a-ads.com", "tielabs.com"
     )
 
     private fun hostMatches(host: String, list: List<String>) =
@@ -97,7 +97,12 @@ object LinkScraper {
      * Last resort for hosts CloudStream has no extractor for:
      * open the embed page, unpack packed javascript, and look for direct .m3u8 / .mp4 URLs.
      */
-    private suspend fun fallback(url: String, pageUrl: String, label: String): List<ExtractorLink> {
+    private suspend fun fallback(
+        url: String,
+        pageUrl: String,
+        label: String,
+        subtitleCallback: (SubtitleFile) -> Unit
+    ): List<ExtractorLink> {
         val body = app.get(url, referer = pageUrl).text
         val unpacked = if (body.contains("eval(function(p,a,c,k,e,d)")) {
             runCatching { getAndUnpack(body) }.getOrNull()
@@ -114,7 +119,44 @@ object LinkScraper {
                 }
             )
         }
+
+        // nothing direct? the embed page may itself contain another player (iframe)
+        if (out.isEmpty()) {
+            val iframeRegex = Regex("""<iframe[^>]+src=["']([^"']+)["']""", RegexOption.IGNORE_CASE)
+            for (m in iframeRegex.findAll(body).take(4)) {
+                val inner = runCatching { java.net.URI(url).resolve(m.groupValues[1]).toString() }.getOrNull()
+                    ?: continue
+                if (!inner.startsWith("http")) continue
+                runCatching { loadExtractor(inner, url, subtitleCallback) { out.add(it) } }
+                    .onFailure { if (it is CancellationException) throw it }
+                if (out.isNotEmpty()) break
+            }
+        }
         return out
+    }
+
+
+    /** vidara.to/e/<code> -> POST /api/stream {filecode} -> streaming_url (m3u8) */
+    private suspend fun vidaraApi(embedUrl: String): List<ExtractorLink> {
+        val code = embedUrl.substringAfterLast("/").substringBefore("?")
+        if (code.isBlank()) return emptyList()
+        val text = app.post(
+            "https://vidara.to/api/stream",
+            json = mapOf(
+                "filecode" to code,
+                "device" to "desktop",
+                "codecs" to listOf("h264", "h265", "av1")
+            ),
+            referer = embedUrl
+        ).text
+        val stream = org.json.JSONObject(text).optString("streaming_url")
+        if (!stream.startsWith("http")) return emptyList()
+        return listOf(
+            newExtractorLink("Vidara", "Vidara", stream, ExtractorLinkType.M3U8) {
+                this.referer = embedUrl
+                this.quality = Qualities.Unknown.value
+            }
+        )
     }
 
     /**
@@ -142,9 +184,19 @@ object LinkScraper {
                         }
                     )
                 } else {
-                    loadExtractor(candidate, pageUrl, subtitleCallback) { got.add(it) }
-                    if (got.isEmpty() && playerHint.containsMatchIn(candidate)) {
-                        got.addAll(fallback(candidate, pageUrl, label))
+                    // 1) CloudStream's built-in extractors (a failure here must not skip the fallbacks)
+                    runCatching { loadExtractor(candidate, pageUrl, subtitleCallback) { got.add(it) } }
+                        .onFailure { if (it is CancellationException) throw it }
+
+                    // 2) fallbacks for hosts the built-in extractors could not handle
+                    if (got.isEmpty()) {
+                        val host = runCatching { java.net.URI(candidate).host }.getOrNull()
+                            ?.lowercase().orEmpty()
+                        if (host == "vidara.to" || host.endsWith(".vidara.to")) {
+                            got.addAll(vidaraApi(candidate))
+                        } else if (playerHint.containsMatchIn(candidate)) {
+                            got.addAll(fallback(candidate, pageUrl, label, subtitleCallback))
+                        }
                     }
                 }
             } catch (e: CancellationException) {
