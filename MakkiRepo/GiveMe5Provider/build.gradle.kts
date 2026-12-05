@@ -1,4 +1,4 @@
-version = 5
+version = 6
 
 cloudstream {
     description = "GiveMe5 - Turkish historical series with Urdu subtitles (giveme5.co)"

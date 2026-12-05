@@ -1,4 +1,4 @@
-version = 2
+version = 3
 
 cloudstream {
     description = "Historical Point - Turkish historical series with Urdu subtitles (historicalpoint.com)"

@@ -1,4 +1,4 @@
-version = 1
+version = 2
 
 cloudstream {
     description = "Kayi Family - Turkish historical series with English subtitles (kayifamily.com)"
